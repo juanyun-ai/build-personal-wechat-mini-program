@@ -1,0 +1,93 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Compile Python sources
+        run: python -m compileall -q scripts
+
+      - name: Validate Skill metadata and source registry
+        run: |
+          python - <<'PY'
+          import json
+          import pathlib
+          import re
+
+          root = pathlib.Path(".")
+          skill = (root / "SKILL.md").read_text(encoding="utf-8")
+          if not skill.startswith("---\n"):
+              raise SystemExit("SKILL.md is missing YAML front matter")
+          front_matter = skill.split("---\n", 2)[1]
+          if "name: build-personal-wechat-mini-program" not in front_matter:
+              raise SystemExit("Unexpected Skill name")
+          if "description:" not in front_matter:
+              raise SystemExit("Skill description is missing")
+
+          registry = json.loads(
+              (root / "references/source-registry.json").read_text(encoding="utf-8")
+          )
+          sources = registry.get("sources")
+          if not isinstance(sources, list) or not sources:
+              raise SystemExit("Source registry must contain a non-empty sources list")
+          required = {"id", "title", "url", "authority", "volatility", "checked_at"}
+          ids = []
+          for index, source in enumerate(sources):
+              missing = required - source.keys()
+              if missing:
+                  raise SystemExit(f"Source {index} is missing: {sorted(missing)}")
+              if not source["url"].startswith(("https://", "http://")):
+                  raise SystemExit(f"Source {source['id']} has an invalid URL")
+              ids.append(source["id"])
+          if len(ids) != len(set(ids)):
+              raise SystemExit("Source registry contains duplicate IDs")
+
+          audit_source = (root / "scripts/audit_miniprogram.py").read_text(encoding="utf-8")
+          rule_ids = set(re.findall(r"['\"]([A-Z]{2,5}\d{3})['\"]", audit_source))
+          print(f"Validated {len(sources)} sources and {len(rule_ids)} audit rules")
+          PY
+
+      - name: Run unit tests
+        run: python -m unittest discover -s scripts -p 'test_*.py' -v
+
+      - name: Smoke-test command-line interfaces
+        run: |
+          python scripts/audit_miniprogram.py --list-rules > /dev/null
+          set +e
+          python scripts/check_official_sources.py \
+            --registry references/source-registry.json \
+            --no-network \
+            --format json > "$RUNNER_TEMP/source-check.json"
+          status=$?
+          set -e
+          test "$status" -eq 1
+          python -m json.tool "$RUNNER_TEMP/source-check.json" > /dev/null

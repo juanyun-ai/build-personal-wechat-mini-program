@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 私密安全漏洞报告
+    url: https://github.com/juanyun-ai/build-personal-wechat-mini-program/security/advisories/new
+    about: 密钥、个人信息、可利用漏洞或未公开平台安全问题请勿提交公开 Issue。
+  - name: 微信小程序官方文档
+    url: https://developers.weixin.qq.com/miniprogram/dev/framework/
+    about: 平台账号、审核进度和后台权限问题应优先查看官方文档或联系平台客服。

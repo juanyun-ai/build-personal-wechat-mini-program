@@ -1,0 +1,70 @@
+name: 规则或官方来源更新
+description: 提交有一手证据的平台规则变化、遗漏或冲突
+title: "[Rule] "
+labels: [documentation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        规则更新必须可追溯。转载、营销文章和搜索摘要可以提供线索，但不能单独作为结论依据。
+
+  - type: dropdown
+    id: domain
+    attributes:
+      label: 规则领域
+      options:
+        - 主体与注册
+        - 类目与资质
+        - 认证与备案
+        - 普通支付或虚拟支付
+        - 隐私与安全
+        - 内容、UGC 与生成式 AI
+        - 性能与兼容
+        - 提审、运营与处罚
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: current
+    attributes:
+      label: 当前结论与问题
+      description: 指出具体文件、章节、规则 ID 或来源 ID。
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 官方一手证据
+      description: 每行给出页面标题、完整 URL、核验日期和关键含义。
+      placeholder: |
+        - 页面标题：https://...（2026-07-12，Asia/Shanghai）
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: 适用范围
+      description: 说明主体、类目、地区、操作系统、商品类型或其他前提。
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议修改
+      description: 区分确定结论和仍需目标 AppID 后台实时核验的内容。
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 证据确认
+      options:
+        - label: 我已提供核验日期、适用范围和官方一手 URL。
+          required: true
+        - label: 材料不包含 AppID、个人信息、商户资料或未脱敏后台截图。
+          required: true
